@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#05060b">
+  <meta name="description" content="Loot Counter: cuenta tus cofres de Fortnite por voz, administra tus partidas y cumple tu objetivo diario.">
+  <title>Loot Counter · Contador de cofres por voz</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230d1020'/%3E%3Cpath d='M4 7h16v4H4z' fill='%238b5cf6'/%3E%3Cpath d='M5 10h14v9H5z' fill='%2338bdf8'/%3E%3Cpath d='M10 10v5h4v-5' fill='none' stroke='%230d1020' stroke-width='1.6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    /* Animación para el switch de la tecla X */
+    #stop-key .mic-switch {
+      background-color: #555; /* Color gris apagado */
+      transition: background-color 0.3s ease;
+    }
+    
+    #stop-key .mic-switch span {
+      transform: translateX(0); /* Bolita a la izquierda */
+      transition: transform 0.3s ease;
+    }
+
+    /* Cuando el botón está activado (true) */
+    #stop-key[aria-pressed="true"] .mic-switch {
+      background-color: #5B89B8; /* Color verde encendido */
+    }
+    
+    #stop-key[aria-pressed="true"] .mic-switch span {
+      transform: translateX(18px); /* Mueve la bolita a la derecha */
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Iconos SVG reutilizables -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-chest" viewBox="0 0 24 24">
+      <path d="M4 10.5h16V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>
+      <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h13A2.5 2.5 0 0 1 21 7.5v3H3z"/>
+      <path d="M10 10.5v4h4v-4"/>
+      <path d="M12 13.2v1.2"/>
+    </symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24">
+      <rect x="9" y="3" width="6" height="11" rx="3"/>
+      <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/>
+      <path d="M12 18v3M9 21h6"/>
+    </symbol>
+    <symbol id="i-mic-off" viewBox="0 0 24 24">
+      <path d="M9 9v1.5a3 3 0 0 0 5.1 2.1M15 10V6a3 3 0 0 0-5.6-1.5"/>
+      <path d="M5.5 11.5a6.5 6.5 0 0 0 9.9 5.6M18.5 11.5v1M12 18v3M9 21h6"/>
+      <path d="M3 3l18 18"/>
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="3.2"/>
+      <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9.1a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/>
+    </symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24">
+      <path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/>
+    </symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24">
+      <path d="M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3"/>
+    </symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24">
+      <path d="M9 7 4 12l5 5"/>
+      <path d="M4 12h9a6 6 0 0 1 6 6v1"/>
+    </symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24">
+      <path d="M20 11a8 8 0 1 0-2.34 6.34"/>
+      <path d="M20 4v7h-7"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24">
+      <path d="M6 6l12 12M18 6 6 18"/>
+    </symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24">
+      <path d="M3 17l6-6 4 4 8-8"/>
+      <path d="M14 7h7v7"/>
+    </symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="16" rx="2"/>
+      <path d="M16 3v4M8 3v4M3 10h18"/>
+    </symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24">
+      <path d="M11 5 6 9H3v6h3l5 4z"/>
+      <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24">
+      <path d="M12 3v12M7 10l5 5 5-5"/>
+      <path d="M4 19h16"/>
+    </symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24">
+      <path d="M12 16V4M7 9l5-5 5 5"/>
+      <path d="M4 20h16"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24">
+      <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>
+      <path d="M10 11v6M14 11v6"/>
+    </symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+    </symbol>
+  </svg>
+
+  <div class="ambient" aria-hidden="true">
+    <span class="ambient-glow ambient-a"></span>
+    <span class="ambient-glow ambient-b"></span>
+    <span class="ambient-grid"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><use href="#i-chest"></use></svg>
+          </div>
+          <div class="brand-text">
+            <h1>Loot<span>Counter</span></h1>
+            <p>Contador de cofres por voz</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" class="icon-btn" id="compactToggle" title="Activar modo compacto" aria-label="Activar modo compacto" aria-pressed="false">
+            <svg class="icon" viewBox="0 0 24 24"><use href="#i-collapse"></use></svg>
+          </button>
+          <button type="button" class="icon-btn" id="settingsToggle" title="Configuración" aria-label="Abrir configuración">
+            <svg class="icon" viewBox="0 0 24 24"><use href="#i-settings"></use></svg>
+          </button>
+        </div>
+      </div>
+
+      <nav class="view-tabs" aria-label="Secciones de la aplicación">
+        <button type="button" class="tab is-active" data-view="home" aria-selected="true">
+          <svg class="icon" viewBox="0 0 24 24"><use href="#i-chest"></use></svg>
+          Panel
+        </button>
+        <button type="button" class="tab" data-view="stats" aria-selected="false">
+          <svg class="icon" viewBox="0 0 24 24"><use href="#i-trend"></use></svg>
+          Estadísticas
+        </button>
+        <button type="button" class="tab" data-view="history" aria-selected="false">
+          <svg class="icon" viewBox="0 0 24 24"><use href="#i-calendar"></use></svg>
+          Historial
+        </button>
+      </nav>
+    </header>
+
+    <main class="app-main">
+
+      <!-- ===================== MODO COMPACTO ===================== -->
+      <section class="compact-view" id="compactView" aria-label="Modo compacto">
+        <div class="compact-head">
+          <div class="compact-brand">
+            <svg class="icon" viewBox="0 0 24 24"><use href="#i-chest"></use></svg>
+            <span>Loot Counter</span>
+          </div>
+          <button type="button" class="compact-mic" id="compactMic" data-action="mic-toggle" aria-pressed="false" title="Activar o desactivar micrófono">
+            <span class="dot" aria-hidden="true"></span>
+            <span id="compactMicText">Mic off</span>
+          </button>
+          <button type="button" class="icon-btn compact-expand" data-action="compact-exit" title="Salir del modo compacto" aria-label="Salir del modo compacto">
+            <svg class="icon" viewBox="0 0 24 24"><use href="#i-expand"></use></svg>
+          </button>
+        </div>
+
+        <div class="compact-counters">
+          <div class="compact-stat">
+            <span>Partida</span>
+            <strong id="compactMatch">0</strong>
+          </div>
+          <div class="compact-stat accent">
+            <span>Hoy</span>
+            <strong id="compactDay">0</strong>
+          </div>
+          <div class="compact-stat small">
+            <span>Partidas</span>
+            <strong id="compactMatches">0</strong>
+          </div>
+        </div>
+
+        <div class="compact-progress" aria-hidden="true">
+          <span id="compactProgressFill"></span>
+        </div>
+
+        <div class="compact-controls">
+          <button type="button" class="c-add" data-add="1">+1</button>
+          <button type="button" class="c-add" data-add="5">+5</button>
+          <button type="button" class="c-sub" data-sub="1">−1</button>
+          <button type="button" class="c-icon" data-action="undo" title="Deshacer" aria-label="Deshacer último movimiento">
+            <svg class="icon" viewBox="0 0 24 24"><use href="#i-undo"></use></svg>
+          </button>
+          <button type="button" class="c-icon" data-action="reset" title="Finalizar partida" aria-label="Finalizar partida">
+            <svg class="icon" viewBox="0 0 24 24"><use href="#i-restart"></use></svg>
+          </button>
+          <button type="button" class="c-icon" data-action="settings" title="Configuración" aria-label="Abrir configuración">
+            <svg class="icon" viewBox="0 0 24 24"><use href="#i-settings"></use></svg>
+          </button>
+        </div>
+
+        <div class="compact-last" id="compactLast">Di «Agarré 3» o solo «3»</div>
+      </section>
+
+      <div class="views" id="views">
+
+        <!-- ===================== PANEL ===================== -->
+        <section class="view is-active" id="view-home" data-view-panel="home">
+          <section class="mic-panel card" aria-label="Estado del micrófono">
+            <button type="button" class="mic-toggle" id="micToggle" aria-pressed="false">
+              <span class="mic-orb" aria-hidden="true">
+                <span class="mic-ring"></span>
+                <svg class="icon"><use href="#i-mic" id="micIconUse"></use></svg>
+              </span>
+              <span class="mic-copy">
+                <span class="mic-label" id="micLabel">Activar micrófono</span>
+                <span class="mic-hint" id="micHint">Di «Agarré 3» o solo «3» para sumar cofres</span>
+              </span>
+              <span class="mic-switch" aria-hidden="true"><span></span></span>
+              
+            </button>
+
+
+
+            <div class="mic-feedback">
+              <div class="mic-feedback-top">
+                <span class="status-pill" id="micStatus"><i></i><span id="micStatusText">Inactivo</span></span>
+                <span class="live-transcript" id="liveTranscript" aria-live="polite"></span>
+                <button type="button" class="link-btn mic-test-link" id="micTestLink">Probar micrófono</button>
+              </div>
+              <div class="last-command" id="lastCommandWrap" hidden>
+                <span class="last-command-label">Último comando</span>
+                <span class="last-command-text" id="lastCommandText">—</span>
+                <span class="last-command-action" id="lastCommandAction"></span>
+              </div>
+              <p class="mic-diagnostic" id="micDiagnostic" role="status" aria-live="polite" hidden></p>
+            </div>
+          </section>
+
+          <div class="counter-grid">
+            <article class="card counter-card counter-current">
+              <div class="card-head">
+                <span class="eyebrow">Partida actual</span>
+                <span class="mini-badge" id="matchStateBadge">En curso</span>
+              </div>
+              <div class="big-number" id="matchCount" aria-live="polite">0</div>
+              <p class="counter-caption">cofres registrados en esta partida</p>
+              <div class="counter-foot">
+                <span class="mini-label">Partida <span id="currentMatchNumber">1</span></span>
+                <button type="button" class="link-btn" data-add="1">Sumar +1</button>
+              </div>
+            </article>
+
+            <article class="card counter-card counter-daily">
+              <div class="card-head">
+                <span class="eyebrow">Total de hoy</span>
+                <span class="mini-badge accent" id="dayMatchesBadge">0 partidas</span>
+              </div>
+              <div class="big-number accent" id="dayCount" aria-live="polite">0</div>
+              <p class="counter-caption">cofres acumulados · meta <span id="goalInline">500</span></p>
+              <div class="counter-foot">
+                <span class="mini-label" id="dayProgressMini">0% del objetivo</span>
+                <button type="button" class="link-btn" data-action="undo">Deshacer</button>
+              </div>
+            </article>
+          </div>
+
+          <article class="card progress-card" id="progressCard">
+            <div class="progress-head">
+              <div>
+                <span class="eyebrow">Objetivo diario</span>
+                <h2><span id="progressValue">0</span> <span class="muted">/ <span id="goalValue">500</span></span></h2>
+              </div>
+              <div class="progress-percent" id="progressPct">0%</div>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="Progreso del objetivo diario" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-foot">
+              <span id="progressText">Faltan 500 cofres para el objetivo</span>
+              <button type="button" class="link-btn" id="editGoalBtn">Editar objetivo</button>
+            </div>
+            <div class="goal-message" id="progressMessage" hidden>
+              <span class="goal-message-icon" aria-hidden="true">★</span>
+              <span id="progressMessageText">¡Objetivo diario alcanzado!</span>
+            </div>
+          </article>
+
+          <div class="quick-grid">
+            <article class="card mini-stat">
+              <span class="mini-stat-label">Partidas jugadas</span>
+              <strong id="quickMatches">0</strong>
+              <span class="mini-stat-sub" id="quickMatchesSub">finalizadas hoy</span>
+            </article>
+            <article class="card mini-stat">
+              <span class="mini-stat-label">Mejor partida</span>
+              <strong id="quickBest">0</strong>
+              <span class="mini-stat-sub">cofres</span>
+            </article>
+            <article class="card mini-stat">
+              <span class="mini-stat-label">Promedio</span>
+              <strong id="quickAvg">0</strong>
+              <span class="mini-stat-sub">cofres por partida</span>
+            </article>
+          </div>
+
+          <article class="card manual-card">
+            <div class="card-head">
+              <h2>Control manual</h2>
+              <span class="muted small">También puedes usar los botones mientras juegas</span>
+            </div>
+            <div class="manual-controls">
+              <div class="manual-group" aria-label="Sumar cofres">
+                <button type="button" class="btn btn-add" data-add="1">+1</button>
+                <button type="button" class="btn btn-add" data-add="5">+5</button>
+                <button type="button" class="btn btn-add" data-add="10">+10</button>
+              </div>
+              <div class="manual-group" aria-label="Restar cofres">
+                <button type="button" class="btn btn-sub" data-sub="1">−1</button>
+                <button type="button" class="btn btn-sub" data-sub="5">−5</button>
+              </div>
+              <div class="manual-group push-right">
+                <button type="button" class="btn btn-ghost" data-action="undo" id="undoBtn">
+                  <svg class="icon" viewBox="0 0 24 24"><use href="#i-undo"></use></svg>
+                  Deshacer
+                </button>
+
+                <!-- NUEVO BOTÓN PARA LIMPIAR LA PARTIDA ACTUAL A 0 -->
+                <button type="button" class="btn btn-ghost" data-action="clear-match" id="clearMatchBtn" style="color: #d32f2f;">
+                  <svg class="icon" viewBox="0 0 24 24"><use href="#i-restart"></use></svg> <!-- Puedes usar otro ícono si gustas -->
+                  Limpiar a 0
+                </button>
+
+                <button type="button" class="btn btn-primary" data-action="reset" id="resetBtn">
+                  <svg class="icon" viewBox="0 0 24 24"><use href="#i-restart"></use></svg>
+                  Guardar Partida
+                </button>
+              </div>
+            </div>
+            <p class="micro-help">Di <strong>«Reinicio»</strong> para guardar la partida actual y empezar otra. El total del día se conserva.</p>
+          </article>
+
+          <article class="card recent-card">
+            <div class="card-head">
+              <h2>Últimas partidas</h2>
+              <button type="button" class="link-btn" data-view="stats">Ver estadísticas →</button>
+            </div>
+            <ul class="recent-list" id="recentMatches"></ul>
+            <p class="empty-state" id="recentEmpty">Todavía no has finalizado ninguna partida hoy.</p>
+          </article>
+        </section>
+        <br>
+        <button type="button" class="mic-toggle" id="stop-key" aria-pressed="false">
+              </span>
+              <span class="mic-copy">
+                <span class="mic-label">Desactivar tecla</span>
+                <span class="mic-hint" >La tecla bindeada se desactivara</span>
+              </span>
+              <span class="mic-switch" aria-hidden="true"><span></span></span>
+              
+        </button>
+
+        <!-- ===================== ESTADÍSTICAS ===================== -->
+        <section class="view" id="view-stats" data-view-panel="stats" hidden>
+          <header class="view-head">
+            <div>
+              <span class="eyebrow">Resumen</span>
+              <h2>Estadísticas de hoy</h2>
+              <p>Rendimiento de la jornada y detalle de cada partida.</p>
+            </div>
+            <span class="date-chip" id="statsDate">—</span>
+          </header>
+
+          <div class="stats-grid">
+            <article class="card stat-card">
+              <span class="stat-label">Cofres del día</span>
+              <strong class="stat-value accent" id="statsTotal">0</strong>
+              <span class="stat-sub" id="statsRemaining">Faltan 500 para la meta</span>
+            </article>
+            <article class="card stat-card">
+              <span class="stat-label">Partidas finalizadas</span>
+              <strong class="stat-value" id="statsMatches">0</strong>
+              <span class="stat-sub" id="statsInProgress">Ninguna en curso</span>
+            </article>
+            <article class="card stat-card">
+              <span class="stat-label">Promedio por partida</span>
+              <strong class="stat-value" id="statsAvg">0</strong>
+              <span class="stat-sub">cofres</span>
+            </article>
+            <article class="card stat-card">
+              <span class="stat-label">Mejor partida</span>
+              <strong class="stat-value" id="statsBest">0</strong>
+              <span class="stat-sub">cofres</span>
+            </article>
+            <article class="card stat-card">
+              <span class="stat-label">Cumplimiento del objetivo</span>
+              <strong class="stat-value" id="statsCompliance">0%</strong>
+              <span class="stat-sub" id="statsGoal">Meta: 500 cofres</span>
+            </article>
+          </div>
+
+          <article class="card table-card">
+            <div class="card-head">
+              <h3>Partidas de hoy</h3>
+              <span class="muted small" id="matchesTableLabel">0 finalizadas</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="matchesTable">
+                <thead>
+                  <tr>
+                    <th scope="col">Partida</th>
+                    <th scope="col" class="num">Cofres</th>
+                  </tr>
+                </thead>
+                <tbody id="matchesTableBody"></tbody>
+              </table>
+            </div>
+            <p class="empty-state" id="matchesEmpty">Aún no hay partidas finalizadas. Di «Reinicio» para guardar la actual.</p>
+          </article>
+
+          <article class="card chart-card">
+            <div class="card-head">
+              <h3>Últimos 7 días</h3>
+              <span class="muted small">Meta diaria: <span id="chartGoalLabel">500</span> cofres</span>
+            </div>
+            <div class="week-chart" id="weekChart" aria-label="Gráfico de cofres de los últimos 7 días"></div>
+            <p class="chart-caption">La barra resaltada es hoy. Los días sin datos aparecen en cero.</p>
+          </article>
+        </section>
+
+        <!-- ===================== HISTORIAL ===================== -->
+        <section class="view" id="view-history" data-view-panel="history" hidden>
+          <header class="view-head">
+            <div>
+              <span class="eyebrow">Archivo</span>
+              <h2>Historial de días</h2>
+              <p>Cada día finalizado se guarda automáticamente en este dispositivo.</p>
+            </div>
+            <span class="date-chip" id="historyRange">—</span>
+          </header>
+
+          <div class="history-summary card" id="historySummary" hidden>
+            <div>
+              <span class="stat-label">Cofres históricos</span>
+              <strong id="historyTotal">0</strong>
+            </div>
+            <div>
+              <span class="stat-label">Días registrados</span>
+              <strong id="historyDays">0</strong>
+            </div>
+            <div>
+              <span class="stat-label">Mejor día</span>
+              <strong id="historyBest">0</strong>
+            </div>
+          </div>
+
+          <div class="history-list" id="historyList"></div>
+          <p class="empty-state" id="historyEmpty">Todavía no hay días anteriores guardados. Al cambiar de día o usar «Nuevo día», el historial aparecerá aquí.</p>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <span>Loot Counter v1.0</span>
+      <span class="footer-dot">•</span>
+      <span>Guardado automático en este navegador</span>
+      <span class="footer-dot">•</span>
+      <span>Voz: es-PE</span>
+    </footer>
+  </div>
+
+  <!-- ===================== CONFIGURACIÓN ===================== -->
+  <dialog class="modal settings-modal" id="settingsDialog" aria-labelledby="settingsTitle">
+    <form class="modal-body" id="settingsForm" novalidate>
+      <header class="modal-head">
+        <div>
+          <span class="eyebrow">Preferencias</span>
+          <h2 id="settingsTitle">Configuración</h2>
+        </div>
+        <button type="button" class="icon-btn" id="settingsClose" aria-label="Cerrar configuración">
+          <svg class="icon" viewBox="0 0 24 24"><use href="#i-close"></use></svg>
+        </button>
+      </header>
+
+      <div class="settings-section">
+        <h3>Objetivo y partidas</h3>
+        <label class="field" for="goalInput">
+          <span>Objetivo diario de cofres</span>
+          <input type="number" id="goalInput" min="1" max="100000" step="1" inputmode="numeric" required>
+        </label>
+        <p class="field-help">Meta predeterminada: 500 cofres. El progreso y el porcentaje se recalculan al guardar.</p>
+      </div>
+
+      <div class="settings-section">
+        <h3>Teclas de acción</h3>
+        <label class="field" for="inputCount">
+          <span>Tecla para sumar </span>
+          <input type="text" id="inputCount" required disabled="true">
+        </label>
+        <p class="field-help">Meta predeterminada: 500 cofres. El progreso y el porcentaje se recalculan al guardar.</p>
+      </div>
+
+      <div class="settings-section" id="micSettingsSection">
+        <h3>Micrófono</h3>
+        <p class="field-help">Elige la entrada de audio y comprueba el nivel antes de usar los comandos de voz.</p>
+
+        <label class="field" for="micSelect">
+          <span>Dispositivo de entrada</span>
+          <select id="micSelect">
+            <option value="">Micrófono predeterminado del sistema/navegador</option>
+          </select>
+        </label>
+
+        <div class="inline-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="micRefreshBtn">
+            <svg class="icon" viewBox="0 0 24 24"><use href="#i-mic"></use></svg>
+            Permitir / actualizar lista
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="micTestBtn">
+            Probar micrófono
+          </button>
+        </div>
+
+        <div class="mic-test" id="micTestPanel" hidden>
+          <div class="mic-level" role="img" aria-label="Nivel de entrada del micrófono">
+            <span id="micLevelBar"></span>
+          </div>
+          <p class="mic-test-status" id="micTestStatus" role="status" aria-live="polite">Micrófono cerrado.</p>
+        </div>
+
+        <p class="field-help mic-settings-diagnostic" id="micSettingsDiagnostic">Abriendo diagnóstico del micrófono…</p>
+        <p class="field-help">Chrome usa el micrófono predeterminado del sistema y del navegador para el reconocimiento. Si eliges otro aquí, úsalo también como predeterminado en Windows y en los ajustes de micrófono de Chrome.</p>
+      </div>
+
+      <div class="settings-section">
+        <h3>Voz</h3>
+        <label class="switch-row" for="speakToggle">
+          <span>
+            <strong>Respuestas habladas</strong>
+            <small>Responde «OK» al contar y lee las consultas.</small>
+          </span>
+          <input type="checkbox" id="speakToggle" class="switch-input">
+          <span class="switch-ui" aria-hidden="true"></span>
+        </label>
+
+        <label class="field" for="voiceSelect">
+          <span>Voz del dispositivo</span>
+          <select id="voiceSelect">
+            <option value="">Automática (español)</option>
+          </select>
+        </label>
+
+        <label class="field range-field" for="rateRange">
+          <span>Velocidad de la voz <output id="rateValue" for="rateRange">1.00×</output></span>
+          <input type="range" id="rateRange" min="0.7" max="1.4" step="0.05" value="1">
+        </label>
+
+        <label class="field range-field" for="volumeRange">
+          <span>Volumen <output id="volumeValue" for="volumeRange">100%</output></span>
+          <input type="range" id="volumeRange" min="0" max="1" step="0.05" value="1">
+        </label>
+
+        <div class="inline-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="testVoice">
+            <svg class="icon" viewBox="0 0 24 24"><use href="#i-volume"></use></svg>
+            Probar respuesta hablada
+          </button>
+          <span class="muted small">Idioma de reconocimiento: español (es-PE)</span>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3>Apariencia</h3>
+        <label class="switch-row" for="compactToggleSetting">
+          <span>
+            <strong>Modo compacto</strong>
+            <small>Muestra solo los contadores principales para una ventana pequeña.</small>
+          </span>
+          <input type="checkbox" id="compactToggleSetting" class="switch-input">
+          <span class="switch-ui" aria-hidden="true"></span>
+        </label>
+      </div>
+
+      <div class="settings-section">
+        <h3>Datos</h3>
+        <div class="data-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="exportBtn">
+            <svg class="icon" viewBox="0 0 24 24"><use href="#i-download"></use></svg>
+            Exportar respaldo
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="importBtn">
+            <svg class="icon" viewBox="0 0 24 24"><use href="#i-upload"></use></svg>
+            Importar
+          </button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+          <button type="button" class="btn btn-ghost btn-sm" id="newDayBtn">
+            <svg class="icon" viewBox="0 0 24 24"><use href="#i-sun"></use></svg>
+            Reiniciar día
+          </button>
+          <button type="button" class="btn btn-danger btn-sm" id="eraseBtn">
+            <svg class="icon" viewBox="0 0 24 24"><use href="#i-trash"></use></svg>
+            Borrar todo
+          </button>
+        </div>
+        <p class="field-help">Se guarda automáticamente después de cada cambio. Al cerrar y volver a abrir en el mismo navegador, tus datos siguen aquí. Usa <strong>Exportar respaldo</strong> e <strong>Importar</strong> para moverlos a otro navegador, equipo o perfil.</p>
+      </div>
+
+      <div class="compat-note">
+        <strong>Compatibilidad de voz</strong>
+        <p>Recomendado: Chrome o Edge de escritorio (y Chrome en Android). El reconocimiento usa el servicio del navegador y puede necesitar internet. Firefox no implementa esta API; Safari/iOS tiene soporte limitado y puede detener la escucha continua. El micrófono requiere permiso y un contexto seguro (HTTPS o localhost).</p>
+      </div>
+
+      <footer class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="settingsCancel">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="settingsSave">Guardar cambios</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- ===================== CONFIRMACIÓN ===================== -->
+  <dialog class="modal confirm-modal" id="confirmDialog" aria-labelledby="confirmTitle">
+    <div class="modal-body">
+      <header class="modal-head">
+        <div>
+          <span class="eyebrow">Confirmación</span>
+          <h2 id="confirmTitle">¿Continuar?</h2>
+        </div>
+      </header>
+      <p id="confirmMessage" class="confirm-message"></p>
+      <footer class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="confirmCancel">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="confirmAccept">Confirmar</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/storage.js" defer></script>
+  <script src="js/counter.js" defer></script>
+  <script src="js/statistics.js" defer></script>
+  <script src="js/voice.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
